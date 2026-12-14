@@ -1,0 +1,29 @@
+import uuid
+from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.db.models import DocumentStatus
+
+
+class DocumentCreate(BaseModel):
+    filename: str = Field(min_length=1, max_length=255)
+    content_type: str = Field(min_length=1, max_length=100)
+    size_bytes: int = Field(ge=0)
+    model_config = ConfigDict(extra="forbid")
+
+
+class DocumentUpdate(BaseModel):
+    filename: str | None = Field(default=None, min_length=1, max_length=255)
+
+
+class DocumentRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    filename: str
+    content_type: str
+    size_bytes: int
+    status: DocumentStatus
+    created_at: datetime
+    updated_at: datetime
