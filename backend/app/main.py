@@ -1,7 +1,8 @@
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 
-from fastapi import FastAPI
-
-from app.api import health
+from app.api import documents, health
+from app.services.document import DocumentNotFoundError
 
 app = FastAPI(
     title="Document Intelligence Platform",
@@ -9,6 +10,9 @@ app = FastAPI(
 )
 
 app.include_router(health.router)
+app.include_router(documents.router)
 
 
-
+@app.exception_handler(DocumentNotFoundError)
+async def document_not_found_handler(request: Request, exc: DocumentNotFoundError):
+    return JSONResponse(status_code=404, content={"detail": str(exc)})
