@@ -1,6 +1,8 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
+from fastapi.middleware.cors import CORSMiddleware
 
+from app.core.config import settings
 from app.api import documents, health
 from app.services.document import DocumentNotFoundError
 
@@ -13,6 +15,13 @@ from app.services.document import (
 app = FastAPI(
     title="Document Intelligence Platform",
     version="0.1.0",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 app.include_router(health.router)
