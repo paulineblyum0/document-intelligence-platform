@@ -31,7 +31,7 @@ def test_database():
 def clean_tables():
     yield
     with engine.begin() as connection:
-        connection.execute(text("TRUNCATE TABLE documents"))
+        connection.execute(text("TRUNCATE TABLE document_chunks, documents"))
 
 
 @pytest.fixture

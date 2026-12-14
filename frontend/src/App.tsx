@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { deleteDocument, listDocuments, uploadDocument } from "./api";
+import { deleteDocument, listDocuments, uploadDocument, processDocument } from "./api";
 import { DocumentList } from "./components/DocumentList";
 import { UploadForm } from "./components/UploadForm";
 import type { DocumentRecord } from "./types";
@@ -26,6 +26,18 @@ export default function App() {
     try {
       const created = await uploadDocument(file);
       setDocuments((current) => [created, ...current]);
+    } catch (err) {
+      setError(messageFrom(err));
+    }
+  }
+
+  async function handleProcess(id: string) {
+    setError(null);
+    try {
+      const updated = await processDocument(id);
+      setDocuments((current) =>
+        current.map((doc) => (doc.id === updated.id ? updated : doc)),
+      );
     } catch (err) {
       setError(messageFrom(err));
     }
@@ -67,7 +79,7 @@ export default function App() {
         {loading ? (
           <p className="empty">Loading…</p>
         ) : (
-          <DocumentList documents={documents} onDelete={handleDelete} />
+          <DocumentList documents={documents} onDelete={handleDelete} onProcess={handleProcess}/>
         )}
       </section>
     </main>

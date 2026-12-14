@@ -7,6 +7,8 @@ from app.core.config import settings
 from app.storage.local import LocalStorage, get_storage
 from app.db.session import get_db
 from app.schemas.document import DocumentCreate, DocumentRead, DocumentUpdate
+from app.schemas.chunk import ChunkRead
+from app.services import processing as processing_service
 from app.services import document as document_service
 
 router = APIRouter(prefix="/documents", tags=["documents"])
@@ -37,7 +39,8 @@ def upload_document(
     storage: LocalStorage = Depends(get_storage),
 ):
     data = file.file.read(settings.max_upload_bytes + 1)
-    return document_service.upload_document(db, storage, file.filename, data)
+    document = document_service.upload_document(db, storage, file.filename, data)
+    return processing_service.process_document(db, storage, document.id)
 
 @router.patch("/{document_id}", response_model=DocumentRead)
 def update_document(
@@ -55,3 +58,16 @@ def delete_document(
     storage: LocalStorage = Depends(get_storage),
 ) -> None:
     document_service.delete_document(db, storage, document_id)
+
+@router.post("/{document_id}/process", response_model=DocumentRead)
+def process_document(
+    document_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    storage: LocalStorage = Depends(get_storage),
+):
+    return processing_service.process_document(db, storage, document_id)
+
+
+@router.get("/{document_id}/chunks", response_model=list[ChunkRead])
+def list_document_chunks(document_id: uuid.UUID, db: Session = Depends(get_db)):
+    return document_service.list_chunks(db, document_id)

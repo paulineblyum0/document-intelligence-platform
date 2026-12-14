@@ -4,8 +4,9 @@ from pathlib import Path
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.db.models import Document
+from app.db.models import Document, DocumentChunk
 from app.repositories import document as document_repository
+from app.repositories import chunk as chunk_repository
 from app.schemas.document import DocumentCreate, DocumentUpdate
 from app.storage.local import LocalStorage
 
@@ -100,3 +101,7 @@ def delete_document(db: Session, storage: LocalStorage, document_id: uuid.UUID) 
         db.rollback()
         raise
     storage.delete(document_id)
+
+def list_chunks(db: Session, document_id: uuid.UUID) -> list[DocumentChunk]:
+    get_document(db, document_id)
+    return chunk_repository.list_chunks(db, document_id)

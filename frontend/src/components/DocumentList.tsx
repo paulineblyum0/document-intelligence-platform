@@ -3,6 +3,7 @@ import type { DocumentRecord } from "../types";
 interface DocumentListProps {
   documents: DocumentRecord[];
   onDelete: (id: string) => void;
+  onProcess: (id: string) => void;
 }
 
 function formatSize(bytes: number): string {
@@ -15,7 +16,7 @@ function formatSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-export function DocumentList({ documents, onDelete }: DocumentListProps) {
+export function DocumentList({ documents, onDelete, onProcess }: DocumentListProps) {
   if (documents.length === 0) {
     return <p className="empty">No documents yet. Upload a PDF to get started.</p>;
   }
@@ -38,12 +39,18 @@ export function DocumentList({ documents, onDelete }: DocumentListProps) {
             <td>{formatSize(doc.size_bytes)}</td>
             <td>
               <span className={`status status-${doc.status}`}>{doc.status}</span>
+              {doc.error_message && <div className="error-detail">{doc.error_message}</div>}
             </td>
             <td>{new Date(doc.created_at).toLocaleString()}</td>
             <td>
-              <button className="delete" onClick={() => onDelete(doc.id)}>
-                Delete
-              </button>
+              <div className="actions">
+                {(doc.status === "pending" || doc.status === "failed") && (
+                  <button onClick={() => onProcess(doc.id)}>Process</button>
+                )}
+                <button className="delete" onClick={() => onDelete(doc.id)}>
+                  Delete
+                </button>
+              </div>
             </td>
           </tr>
         ))}

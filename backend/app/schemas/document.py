@@ -29,3 +29,4 @@ class DocumentRead(BaseModel):
     status: DocumentStatus
     created_at: datetime
     updated_at: datetime
+    error_message: str | None

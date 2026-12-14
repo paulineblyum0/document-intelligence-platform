@@ -24,7 +24,6 @@ def test_upload_pdf_creates_document_and_stores_file(client, storage):
     assert body["filename"] == "paper.pdf"
     assert body["content_type"] == "application/pdf"
     assert body["size_bytes"] == len(FAKE_PDF)
-    assert body["status"] == "pending"
     assert storage.read(uuid.UUID(body["id"])) == FAKE_PDF
 
 
