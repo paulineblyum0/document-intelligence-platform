@@ -10,6 +10,7 @@ from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
+from app.storage.local import LocalStorage, get_storage
 from app.core.config import settings
 from app.db.session import SessionLocal, engine
 from app.main import app
@@ -36,6 +37,13 @@ def clean_tables():
 def client():
     with TestClient(app) as test_client:
         yield test_client
+
+@pytest.fixture(autouse=True)
+def storage(tmp_path):
+    test_storage = LocalStorage(tmp_path / "uploads")
+    app.dependency_overrides[get_storage] = lambda: test_storage
+    yield test_storage
+    app.dependency_overrides.clear()
 
 
 @pytest.fixture
