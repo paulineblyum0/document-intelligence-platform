@@ -7,13 +7,15 @@ from app.db.models import DocumentStatus
 
 
 class DocumentCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     filename: str = Field(min_length=1, max_length=255)
     content_type: str = Field(min_length=1, max_length=100)
     size_bytes: int = Field(ge=0)
-    model_config = ConfigDict(extra="forbid")
 
 
 class DocumentUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     filename: str | None = Field(default=None, min_length=1, max_length=255)
 
 

@@ -1,0 +1,47 @@
+import os
+
+os.environ["POSTGRES_DB"] = "document_intelligence_test"
+
+from pathlib import Path
+
+import pytest
+from alembic import command
+from alembic.config import Config
+from fastapi.testclient import TestClient
+from sqlalchemy import text
+
+from app.core.config import settings
+from app.db.session import SessionLocal, engine
+from app.main import app
+
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture(scope="session", autouse=True)
+def test_database():
+    if not settings.postgres_db.endswith("_test"):
+        pytest.exit(f"Refusing to run tests against database {settings.postgres_db!r}")
+    command.upgrade(Config(str(BACKEND_DIR / "alembic.ini")), "head")
+    yield
+
+
+@pytest.fixture(autouse=True)
+def clean_tables():
+    yield
+    with engine.begin() as connection:
+        connection.execute(text("TRUNCATE TABLE documents"))
+
+
+@pytest.fixture
+def client():
+    with TestClient(app) as test_client:
+        yield test_client
+
+
+@pytest.fixture
+def db():
+    session = SessionLocal()
+    try:
+        yield session
+    finally:
+        session.close()
