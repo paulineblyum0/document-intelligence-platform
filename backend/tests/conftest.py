@@ -9,6 +9,7 @@ from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy import text
+from fpdf import FPDF
 
 from app.storage.local import LocalStorage, get_storage
 from app.core.config import settings
@@ -44,6 +45,19 @@ def storage(tmp_path):
     app.dependency_overrides[get_storage] = lambda: test_storage
     yield test_storage
     app.dependency_overrides.clear()
+
+@pytest.fixture
+def make_pdf():
+    def _make_pdf(pages: list[str]) -> bytes:
+        pdf = FPDF()
+        pdf.set_font("Helvetica", size=12)
+        for text in pages:
+            pdf.add_page()
+            if text:
+                pdf.multi_cell(0, 10, text)
+        return bytes(pdf.output())
+
+    return _make_pdf
 
 
 @pytest.fixture
