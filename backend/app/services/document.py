@@ -5,8 +5,8 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.db.models import Document, DocumentChunk
-from app.repositories import document as document_repository
 from app.repositories import chunk as chunk_repository
+from app.repositories import document as document_repository
 from app.schemas.document import DocumentCreate, DocumentUpdate
 from app.storage.local import LocalStorage
 
@@ -15,6 +15,7 @@ class DocumentNotFoundError(Exception):
     def __init__(self, document_id: uuid.UUID):
         super().__init__(f"Document {document_id} not found")
         self.document_id = document_id
+
 
 class FileTooLargeError(Exception):
     def __init__(self, max_bytes: int):
@@ -83,6 +84,7 @@ def update_document(db: Session, document_id: uuid.UUID, data: DocumentUpdate) -
         raise
     return document
 
+
 def delete_document(db: Session, storage: LocalStorage, document_id: uuid.UUID) -> None:
     document = get_document(db, document_id)
     try:
@@ -92,6 +94,7 @@ def delete_document(db: Session, storage: LocalStorage, document_id: uuid.UUID) 
         db.rollback()
         raise
     storage.delete(document_id)
+
 
 def list_chunks(db: Session, document_id: uuid.UUID) -> list[DocumentChunk]:
     get_document(db, document_id)

@@ -15,8 +15,10 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
+
 class Base(DeclarativeBase):
     pass
+
 
 class DocumentStatus(str, enum.Enum):
     PENDING = "pending"
@@ -24,14 +26,15 @@ class DocumentStatus(str, enum.Enum):
     COMPLETED = "completed"
     FAILED = "failed"
 
+
 class Document(Base):
     __tablename__ = "documents"
     __table_args__ = (
-        CheckConstraint("size_bytes >= 0", name= "ck_documents_size_bytes_non_negative" ),
+        CheckConstraint("size_bytes >= 0", name="ck_documents_size_bytes_non_negative"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
-        primary_key=True, 
+        primary_key=True,
         server_default=func.gen_random_uuid(),
     )
     filename: Mapped[str] = mapped_column(String(255))
@@ -58,6 +61,7 @@ class Document(Base):
         server_default=func.now(),
         onupdate=func.now(),
     )
+
 
 class DocumentChunk(Base):
     __tablename__ = "document_chunks"

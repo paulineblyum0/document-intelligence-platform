@@ -1,3 +1,5 @@
+from itertools import pairwise
+
 import pytest
 
 from app.ingestion.chunking import chunk_pages, split_text
@@ -26,7 +28,7 @@ def test_consecutive_chunks_overlap():
 
     chunks = split_text(text, chunk_size=100, overlap=30)
 
-    for previous, current in zip(chunks, chunks[1:]):
+    for previous, current in pairwise(chunks):
         first_word = current.split()[0]
         assert first_word in previous
 

@@ -116,6 +116,7 @@ def test_process_missing_document_returns_404(client):
 
     assert response.status_code == 404
 
+
 def test_failed_reprocessing_removes_old_chunks(client, make_pdf, storage):
     body = upload(client, make_pdf(["Some text"])).json()
     assert len(get_chunks(client, body["id"])) == 1
@@ -127,9 +128,7 @@ def test_failed_reprocessing_removes_old_chunks(client, make_pdf, storage):
     assert get_chunks(client, body["id"]) == []
 
 
-def test_document_deleted_during_processing_returns_404(
-    client, make_pdf, storage, monkeypatch
-):
+def test_document_deleted_during_processing_returns_404(client, make_pdf, storage, monkeypatch):
     body = upload(client, make_pdf(["Some text"])).json()
     document_id = uuid.UUID(body["id"])
     real_extract_pages = processing_service.extract_pages

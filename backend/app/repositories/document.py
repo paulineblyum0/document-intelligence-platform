@@ -20,13 +20,9 @@ def get_document(db: Session, document_id: uuid.UUID) -> Document | None:
 
 
 def list_documents(db: Session, limit: int = 50, offset: int = 0) -> list[Document]:
-    statement = (
-        select(Document)
-        .order_by(Document.created_at.desc())
-        .limit(limit)
-        .offset(offset)
-    )
+    statement = select(Document).order_by(Document.created_at.desc()).limit(limit).offset(offset)
     return list(db.scalars(statement))
+
 
 def list_ids_by_status(db: Session, status: DocumentStatus) -> list[uuid.UUID]:
     return list(db.scalars(select(Document.id).where(Document.status == status)))

@@ -1,12 +1,10 @@
-from sqlalchemy import create_engine
-from sqlalchemy.engine import URL
-
 from collections.abc import Iterator
 
+from sqlalchemy import create_engine
+from sqlalchemy.engine import URL
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import settings
-
 
 database_url = URL.create(
     drivername="postgresql+psycopg",
