@@ -67,8 +67,17 @@ def test_clean_text_limits_blank_lines():
 
 
 def test_clean_text_trims_spaces_around_line_breaks():
-    assert clean_text("end of line   \n   start of next") == "end of line\nstart of next"
+    assert clean_text("end of line   \n   start of next") == "end of line start of next"
 
 
 def test_clean_text_strips_outer_whitespace():
     assert clean_text("  \n text \n  ") == "text"
+
+def test_clean_text_joins_words_hyphenated_across_lines():
+    assert clean_text("rein-\nforcement learning") == "reinforcement learning"
+
+
+def test_clean_text_joins_wrapped_lines_but_keeps_paragraphs():
+    text = "first line\nsecond line\n\nnew paragraph"
+
+    assert clean_text(text) == "first line second line\n\nnew paragraph"
