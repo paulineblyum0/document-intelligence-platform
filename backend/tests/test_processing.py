@@ -1,6 +1,12 @@
 import uuid
 
-from app.db.models import DocumentChunk
+from fastapi.testclient import TestClient
+
+from app.db.models import Document, DocumentChunk, DocumentStatus
+from app.db.session import SessionLocal
+from app.main import app
+from app.services import document as document_service
+from app.services import processing as processing_service
 
 CORRUPT_PDF = b"%PDF-1.4\nnot really a pdf\n"
 
@@ -109,3 +115,60 @@ def test_process_missing_document_returns_404(client):
     response = client.post(f"/documents/{uuid.uuid4()}/process")
 
     assert response.status_code == 404
+
+def test_failed_reprocessing_removes_old_chunks(client, make_pdf, storage):
+    body = upload(client, make_pdf(["Some text"])).json()
+    assert len(get_chunks(client, body["id"])) == 1
+    storage.delete(uuid.UUID(body["id"]))
+
+    response = client.post(f"/documents/{body['id']}/process")
+
+    assert response.json()["status"] == "failed"
+    assert get_chunks(client, body["id"]) == []
+
+
+def test_document_deleted_during_processing_returns_404(
+    client, make_pdf, storage, monkeypatch
+):
+    body = upload(client, make_pdf(["Some text"])).json()
+    document_id = uuid.UUID(body["id"])
+    real_extract_pages = processing_service.extract_pages
+
+    def delete_then_extract(data):
+        with SessionLocal() as other_session:
+            document_service.delete_document(other_session, storage, document_id)
+        return real_extract_pages(data)
+
+    monkeypatch.setattr(processing_service, "extract_pages", delete_then_extract)
+
+    response = client.post(f"/documents/{document_id}/process")
+
+    assert response.status_code == 404
+
+
+def test_startup_recovers_interrupted_documents(client, make_pdf, db):
+    body = upload(client, make_pdf(["Some text"])).json()
+    document = db.get(Document, uuid.UUID(body["id"]))
+    document.status = DocumentStatus.PROCESSING
+    db.commit()
+
+    with TestClient(app) as restarted_client:
+        response = restarted_client.get(f"/documents/{body['id']}")
+
+    assert response.json()["status"] == "failed"
+
+
+def test_interrupted_documents_are_marked_failed(client, make_pdf, db):
+    interrupted = upload(client, make_pdf(["Some text"])).json()
+    finished = upload(client, make_pdf(["Other text"])).json()
+    document = db.get(Document, uuid.UUID(interrupted["id"]))
+    document.status = DocumentStatus.PROCESSING
+    db.commit()
+
+    processing_service.fail_interrupted_documents(db)
+
+    body = client.get(f"/documents/{interrupted['id']}").json()
+    assert body["status"] == "failed"
+    assert "interrupted" in body["error_message"]
+    assert get_chunks(client, interrupted["id"]) == []
+    assert client.get(f"/documents/{finished['id']}").json()["status"] == "completed"

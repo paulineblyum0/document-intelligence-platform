@@ -1,65 +1,17 @@
 import uuid
 
-from app.db.models import Document
-
-VALID_DOCUMENT = {
-    "filename": "paper.pdf",
-    "content_type": "application/pdf",
-    "size_bytes": 2048,
-}
 
 
-def create_document(client, **overrides):
-    response = client.post("/documents", json={**VALID_DOCUMENT, **overrides})
+FAKE_PDF = b"%PDF-1.4\n% minimal test file\n%%EOF\n"
+
+
+def create_document(client, filename="paper.pdf"):
+    response = client.post(
+        "/documents/upload",
+        files={"file": (filename, FAKE_PDF, "application/pdf")},
+    )
     assert response.status_code == 201
     return response.json()
-
-
-# --- create ---
-
-def test_create_document_returns_201_with_defaults(client):
-    response = client.post("/documents", json=VALID_DOCUMENT)
-
-    assert response.status_code == 201
-    body = response.json()
-    assert body["filename"] == "paper.pdf"
-    assert body["status"] == "pending"
-    uuid.UUID(body["id"])
-    assert body["created_at"] is not None
-
-
-def test_create_document_is_saved_to_database(client, db):
-    created = create_document(client)
-
-    stored = db.get(Document, uuid.UUID(created["id"]))
-
-    assert stored is not None
-    assert stored.filename == "paper.pdf"
-
-
-def test_create_document_rejects_negative_size(client):
-    response = client.post("/documents", json={**VALID_DOCUMENT, "size_bytes": -1})
-
-    assert response.status_code == 422
-
-
-def test_create_document_rejects_empty_filename(client):
-    response = client.post("/documents", json={**VALID_DOCUMENT, "filename": ""})
-
-    assert response.status_code == 422
-
-
-def test_create_document_rejects_missing_field(client):
-    response = client.post("/documents", json={"filename": "paper.pdf"})
-
-    assert response.status_code == 422
-
-
-def test_create_document_rejects_unknown_fields(client):
-    response = client.post("/documents", json={**VALID_DOCUMENT, "status": "completed"})
-
-    assert response.status_code == 422
-
 
 # --- list ---
 
@@ -93,8 +45,6 @@ def test_list_documents_rejects_limit_over_100(client):
     response = client.get("/documents?limit=500")
 
     assert response.status_code == 422
-
-
 # --- get ---
 
 def test_get_document_returns_it(client):
@@ -142,6 +92,13 @@ def test_update_document_rejects_unknown_fields(client):
     created = create_document(client)
 
     response = client.patch(f"/documents/{created['id']}", json={"file_name": "renamed.pdf"})
+
+    assert response.status_code == 422
+
+def test_update_document_rejects_null_filename(client):
+    created = create_document(client)
+
+    response = client.patch(f"/documents/{created['id']}", json={"filename": None})
 
     assert response.status_code == 422
 

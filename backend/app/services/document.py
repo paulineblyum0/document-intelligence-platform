@@ -27,15 +27,6 @@ class UnsupportedFileTypeError(Exception):
         super().__init__("Only PDF files are supported")
 
 
-def create_document(db: Session, data: DocumentCreate) -> Document:
-    try:
-        document = document_repository.create_document(db, data)
-        db.commit()
-    except Exception:
-        db.rollback()
-        raise
-    return document
-
 PDF_SIGNATURE = b"%PDF-"
 
 

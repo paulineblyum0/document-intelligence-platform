@@ -3,7 +3,7 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.db.models import Document
+from app.db.models import Document, DocumentStatus
 from app.schemas.document import DocumentCreate, DocumentUpdate
 
 
@@ -27,6 +27,9 @@ def list_documents(db: Session, limit: int = 50, offset: int = 0) -> list[Docume
         .offset(offset)
     )
     return list(db.scalars(statement))
+
+def list_ids_by_status(db: Session, status: DocumentStatus) -> list[uuid.UUID]:
+    return list(db.scalars(select(Document.id).where(Document.status == status)))
 
 
 def update_document(db: Session, document: Document, data: DocumentUpdate) -> Document:

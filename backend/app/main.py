@@ -4,7 +4,10 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
 from app.api import documents, health
-from app.services.document import DocumentNotFoundError
+from contextlib import asynccontextmanager
+
+from app.db.session import SessionLocal
+from app.services.processing import fail_interrupted_documents
 
 from app.services.document import (
     DocumentNotFoundError,
@@ -12,9 +15,17 @@ from app.services.document import (
     UnsupportedFileTypeError,
 )
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    with SessionLocal() as db:
+        fail_interrupted_documents(db)
+    yield
+
+
 app = FastAPI(
     title="Document Intelligence Platform",
     version="0.1.0",
+    lifespan=lifespan,
 )
 
 app.add_middleware(

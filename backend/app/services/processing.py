@@ -8,6 +8,7 @@ from app.db.models import Document, DocumentStatus
 from app.ingestion.chunking import chunk_pages
 from app.ingestion.pdf import PdfExtractionError, extract_pages
 from app.repositories import chunk as chunk_repository
+from app.repositories import document as document_repository
 from app.services.document import get_document
 from app.storage.local import LocalStorage
 
@@ -25,18 +26,26 @@ def process_document(db: Session, storage: LocalStorage, document_id: uuid.UUID)
         document.status = DocumentStatus.COMPLETED
         db.commit()
     except PdfExtractionError as exc:
-        db.rollback()
-        _set_status(db, document, DocumentStatus.FAILED, str(exc))
+        return _mark_failed(db, document_id, str(exc))
     except FileNotFoundError:
-        db.rollback()
-        _set_status(db, document, DocumentStatus.FAILED, "The original file is missing")
+        return _mark_failed(db, document_id, "The original file is missing")
     except Exception:
-        db.rollback()
         logger.exception("Unexpected error while processing document %s", document_id)
-        _set_status(
-            db, document, DocumentStatus.FAILED, "Unexpected error while processing the document"
-        )
+        return _mark_failed(db, document_id, "Unexpected error while processing the document")
 
+    return document
+
+
+def fail_interrupted_documents(db: Session) -> None:
+    for document_id in document_repository.list_ids_by_status(db, DocumentStatus.PROCESSING):
+        _mark_failed(db, document_id, "Processing was interrupted; please try again")
+
+
+def _mark_failed(db: Session, document_id: uuid.UUID, error_message: str) -> Document:
+    db.rollback()
+    document = get_document(db, document_id)
+    chunk_repository.replace_chunks(db, document_id, [])
+    _set_status(db, document, DocumentStatus.FAILED, error_message)
     return document
 
 

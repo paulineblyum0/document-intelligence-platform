@@ -6,18 +6,12 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.storage.local import LocalStorage, get_storage
 from app.db.session import get_db
-from app.schemas.document import DocumentCreate, DocumentRead, DocumentUpdate
+from app.schemas.document import DocumentRead, DocumentUpdate
 from app.schemas.chunk import ChunkRead
 from app.services import processing as processing_service
 from app.services import document as document_service
 
 router = APIRouter(prefix="/documents", tags=["documents"])
-
-
-@router.post("", response_model=DocumentRead, status_code=status.HTTP_201_CREATED)
-def create_document(data: DocumentCreate, db: Session = Depends(get_db)):
-    return document_service.create_document(db, data)
-
 
 @router.get("", response_model=list[DocumentRead])
 def list_documents(

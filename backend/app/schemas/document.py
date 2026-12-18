@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.db.models import DocumentStatus
 
@@ -17,6 +17,13 @@ class DocumentUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     filename: str | None = Field(default=None, min_length=1, max_length=255)
+    
+    @field_validator("filename")
+    @classmethod
+    def filename_must_not_be_null(cls, value: str | None) -> str:
+        if value is None:
+            raise ValueError("filename cannot be null")
+        return value
 
 
 class DocumentRead(BaseModel):
