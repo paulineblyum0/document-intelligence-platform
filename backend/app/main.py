@@ -1,19 +1,19 @@
-from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
-from fastapi.middleware.cors import CORSMiddleware
-
-from app.core.config import settings
-from app.api import documents, health
 from contextlib import asynccontextmanager
 
-from app.db.session import SessionLocal
-from app.services.processing import fail_interrupted_documents
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
+from app.api import documents, health
+from app.core.config import settings
+from app.db.session import SessionLocal
 from app.services.document import (
     DocumentNotFoundError,
     FileTooLargeError,
     UnsupportedFileTypeError,
 )
+from app.services.processing import fail_interrupted_documents
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -42,6 +42,7 @@ app.include_router(documents.router)
 @app.exception_handler(DocumentNotFoundError)
 async def document_not_found_handler(request: Request, exc: DocumentNotFoundError):
     return JSONResponse(status_code=404, content={"detail": str(exc)})
+
 
 @app.exception_handler(FileTooLargeError)
 async def file_too_large_handler(request: Request, exc: FileTooLargeError):

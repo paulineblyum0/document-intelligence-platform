@@ -1,7 +1,5 @@
 import uuid
 
-
-
 FAKE_PDF = b"%PDF-1.4\n% minimal test file\n%%EOF\n"
 
 
@@ -13,7 +11,9 @@ def create_document(client, filename="paper.pdf"):
     assert response.status_code == 201
     return response.json()
 
+
 # --- list ---
+
 
 def test_list_documents_is_empty_at_start(client):
     response = client.get("/documents")
@@ -45,7 +45,10 @@ def test_list_documents_rejects_limit_over_100(client):
     response = client.get("/documents?limit=500")
 
     assert response.status_code == 422
+
+
 # --- get ---
+
 
 def test_get_document_returns_it(client):
     created = create_document(client)
@@ -70,6 +73,7 @@ def test_get_document_with_invalid_id_returns_422(client):
 
 # --- update ---
 
+
 def test_update_document_changes_filename_only(client):
     created = create_document(client)
 
@@ -88,12 +92,14 @@ def test_update_missing_document_returns_404(client):
 
     assert response.status_code == 404
 
+
 def test_update_document_rejects_unknown_fields(client):
     created = create_document(client)
 
     response = client.patch(f"/documents/{created['id']}", json={"file_name": "renamed.pdf"})
 
     assert response.status_code == 422
+
 
 def test_update_document_rejects_null_filename(client):
     created = create_document(client)
@@ -103,8 +109,8 @@ def test_update_document_rejects_null_filename(client):
     assert response.status_code == 422
 
 
-
 # --- delete ---
+
 
 def test_delete_document_returns_204_then_404(client):
     created = create_document(client)

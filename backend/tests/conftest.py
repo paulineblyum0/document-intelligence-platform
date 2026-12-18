@@ -8,13 +8,13 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
-from sqlalchemy import text
 from fpdf import FPDF
+from sqlalchemy import text
 
-from app.storage.local import LocalStorage, get_storage
 from app.core.config import settings
 from app.db.session import SessionLocal, engine
 from app.main import app
+from app.storage.local import LocalStorage, get_storage
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 
@@ -39,6 +39,7 @@ def client():
     with TestClient(app) as test_client:
         yield test_client
 
+
 @pytest.fixture(autouse=True)
 def storage(tmp_path):
     test_storage = LocalStorage(tmp_path / "uploads")
@@ -46,15 +47,16 @@ def storage(tmp_path):
     yield test_storage
     app.dependency_overrides.clear()
 
+
 @pytest.fixture
 def make_pdf():
     def _make_pdf(pages: list[str]) -> bytes:
         pdf = FPDF()
         pdf.set_font("Helvetica", size=12)
-        for text in pages:
+        for page_text in pages:
             pdf.add_page()
-            if text:
-                pdf.multi_cell(0, 10, text)
+            if page_text:
+                pdf.multi_cell(0, 10, page_text)
         return bytes(pdf.output())
 
     return _make_pdf

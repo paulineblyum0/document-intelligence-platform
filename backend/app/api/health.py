@@ -11,6 +11,7 @@ router = APIRouter()
 def health_check():
     return {"status": "ok"}
 
+
 @router.get("/health/db")
 def database_health(db: Session = Depends(get_db)):
     db.execute(text("SELECT 1"))

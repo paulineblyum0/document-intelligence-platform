@@ -1,0 +1,7 @@
+[tool.ruff]
+line-length = 100
+extend-exclude = ["migrations"]
+
+[tool.ruff.lint]
+# FastAPI's Depends() and Query() in parameter defaults are the intended pattern.
+ignore = ["B008"]
