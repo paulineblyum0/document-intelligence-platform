@@ -5,14 +5,17 @@ from datetime import datetime
 from sqlalchemy import (
     BigInteger,
     CheckConstraint,
+    Computed,
     DateTime,
     Enum,
     ForeignKey,
+    Index,
     String,
     Text,
     UniqueConstraint,
     func,
 )
+from sqlalchemy.dialects.postgresql import TSVECTOR
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -71,6 +74,7 @@ class DocumentChunk(Base):
         ),
         CheckConstraint("chunk_index >= 0", name="ck_document_chunks_chunk_index_non_negative"),
         CheckConstraint("page_number >= 1", name="ck_document_chunks_page_number_positive"),
+        Index("ix_document_chunks_search_vector", "search_vector", postgresql_using="gin"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -83,6 +87,11 @@ class DocumentChunk(Base):
     chunk_index: Mapped[int]
     page_number: Mapped[int]
     content: Mapped[str] = mapped_column(Text)
+    search_vector: Mapped[str] = mapped_column(
+        TSVECTOR,
+        Computed("to_tsvector('english', content)", persisted=True),
+        deferred=True,
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         server_default=func.now(),

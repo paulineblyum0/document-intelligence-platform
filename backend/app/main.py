@@ -4,7 +4,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api import documents, health
+from app.api import documents, health, search
 from app.core.config import settings
 from app.db.session import SessionLocal
 from app.services.document import (
@@ -37,6 +37,7 @@ app.add_middleware(
 
 app.include_router(health.router)
 app.include_router(documents.router)
+app.include_router(search.router)
 
 
 @app.exception_handler(DocumentNotFoundError)
