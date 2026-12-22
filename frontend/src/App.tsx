@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { deleteDocument, listDocuments, uploadDocument, processDocument } from "./api";
+import { SearchPanel } from "./components/SearchPanel";
 import { DocumentList } from "./components/DocumentList";
 import { UploadForm } from "./components/UploadForm";
 import type { DocumentRecord } from "./types";
@@ -62,6 +63,11 @@ export default function App() {
         <h1>Document Intelligence</h1>
         <p className="subtitle">Upload PDFs to build your searchable library.</p>
       </header>
+
+      <section className="card">
+        <h2>Search</h2>
+        <SearchPanel documents={documents} />
+      </section>
 
       <section className="card">
         <h2>Upload</h2>

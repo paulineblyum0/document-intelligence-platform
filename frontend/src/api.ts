@@ -1,4 +1,4 @@
-import type { DocumentRecord } from "./types";
+import type { DocumentRecord, SearchResult } from "./types";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000";
 
@@ -52,4 +52,17 @@ export async function deleteDocument(id: string): Promise<void> {
     if (!response.ok) {
         throw new Error(await errorMessage(response));
     }
+}
+
+export async function searchChunks(query: string, documentId?: string): Promise<SearchResult[]> {
+    const params = new URLSearchParams({ q: query });
+    if (documentId) {
+        params.set("document_id", documentId);
+    }
+
+    const response = await fetch(`${API_URL}/search?${params}`);
+    if (!response.ok) {
+        throw new Error(await errorMessage(response));
+    }
+    return response.json();
 }
